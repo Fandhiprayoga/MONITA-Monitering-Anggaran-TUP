@@ -6,11 +6,13 @@
         $activeFilters = [];
         if (request()->filled('q')) $activeFilters['q'] = 'Pencarian: '.request('q');
         if (in_array($statusFilter, $allowedStatuses, true)) $activeFilters['status'] = 'Status: '.$statusLabels[$statusFilter];
+        if (request('cakupan') === 'masuk') $activeFilters['cakupan'] = 'Sudah diajukan';
         if ($mode !== 'transaksi' && in_array(request('jenis'), ['imprestfund', 'beban', 'honor'], true)) $activeFilters['jenis'] = ucfirst(request('jenis'));
         if (request()->filled('tahun')) $activeFilters['tahun'] = 'Tahun: '.request('tahun');
         if (in_array((string) request('tw'), ['1', '2', '3', '4'], true)) $activeFilters['tw'] = 'Triwulan '.request('tw');
+        elseif (request('tw') === 'tahunan') $activeFilters['tw'] = 'Tahunan';
         if (session('user_role') === 'admin' && request()->filled('pp')) $activeFilters['pp'] = 'Unit: '.request('pp');
-        $advancedCount = count(array_intersect(array_keys($activeFilters), ['jenis', 'tahun', 'tw', 'pp']));
+        $advancedCount = count(array_intersect(array_keys($activeFilters), ['cakupan', 'jenis', 'tahun', 'tw', 'pp']));
         $resetUrl = request()->url().'?'.($mode === 'pengajuan' ? 'tab='.($tab ?? 'aktif').'&' : '').'status=';
         $filterUnits = $allUnits;
         $selectedPp = strtoupper(trim((string) request('pp', '')));
@@ -33,12 +35,15 @@
     <div class="card">
         <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2 pb-0">
             @if ($mode === 'pengajuan')
-            <ul class="nav nav-tabs pencairan-tabs" role="tablist" aria-label="Pengajuan aktif/nonaktif">
+            <ul class="nav nav-tabs pencairan-tabs" role="tablist" aria-label="Pengajuan aktif, nonaktif, dan semua">
                 <li class="nav-item" role="presentation">
                     <a class="nav-link @if(($tab ?? 'aktif') === 'aktif') active @endif" href="{{ request()->fullUrlWithQuery(['tab' => 'aktif', 'page' => null, 'status' => null]) }}"><i class="ti ti-activity me-1" aria-hidden="true"></i>Aktif</a>
                 </li>
                 <li class="nav-item" role="presentation">
                     <a class="nav-link @if(($tab ?? 'aktif') === 'nonaktif') active @endif" href="{{ request()->fullUrlWithQuery(['tab' => 'nonaktif', 'page' => null, 'status' => null]) }}"><i class="ti ti-circle-off me-1" aria-hidden="true"></i>Nonaktif</a>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <a class="nav-link @if(($tab ?? 'aktif') === 'semua') active @endif" href="{{ request()->fullUrlWithQuery(['tab' => 'semua', 'page' => null, 'status' => null]) }}"><i class="ti ti-list me-1" aria-hidden="true"></i>Semua</a>
                 </li>
             </ul>
             @else
@@ -73,7 +78,7 @@
                 <small class="text-muted">Filter aktif:</small>
                 @foreach($activeFilters as $key => $label)
                     @php
-                        $remainingFilters = request()->only(['q', 'status', 'jenis', 'tahun', 'tw', 'pp']);
+                        $remainingFilters = request()->only(['q', 'status', 'cakupan', 'jenis', 'tahun', 'tw', 'pp']);
                         if ($mode === 'pengajuan') { $remainingFilters['tab'] = $tab ?? 'aktif'; }
                         unset($remainingFilters[$key]);
                         if ($key === 'status') $remainingFilters['status'] = '';
@@ -87,7 +92,7 @@
             </div>
             @endif
             <form method="GET" action="{{ request()->url() }}" class="d-flex flex-wrap align-items-center gap-2 mb-3" aria-label="Jumlah data pengajuan">
-                @foreach (request()->only(['tab', 'q', 'status', 'jenis', 'tahun', 'tw', 'pp']) as $key => $value)
+                @foreach (request()->only(['tab', 'q', 'status', 'cakupan', 'jenis', 'tahun', 'tw', 'pp']) as $key => $value)
                     <input type="hidden" name="{{ $key }}" value="{{ $value }}">
                 @endforeach
                 <label for="pengajuan-per-page" class="mb-0">Tampilkan</label>
@@ -156,6 +161,9 @@
             <form method="GET" action="{{ request()->url() }}" class="modal-content pencairan-filters" aria-label="Filter pengajuan">
                 @if ($mode === 'pengajuan')
                 <input type="hidden" name="tab" value="{{ $tab ?? 'aktif' }}">
+                @if (request('cakupan') === 'masuk')
+                <input type="hidden" name="cakupan" value="masuk">
+                @endif
                 @endif
                 <div class="modal-header">
                     <h5 class="modal-title" id="modalFilterLabel">Filter pengajuan</h5>
@@ -200,6 +208,7 @@
                                 @foreach(range(1,4) as $tw)
                                     <option value="{{ $tw }}" @selected((string)request('tw') === (string)$tw)>Triwulan {{ $tw }}</option>
                                 @endforeach
+                                <option value="tahunan" @selected(request('tw') === 'tahunan')>Tahunan</option>
                             </select>
                         </div>
                         @if(session('user_role') === 'admin')

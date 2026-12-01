@@ -71,6 +71,54 @@ class PencairanAdminDashboardTest extends TestCase
         ]);
     }
 
+    public function test_stat_cards_open_matching_submission_lists_with_dashboard_filters(): void
+    {
+        $this->pengajuan('submitted', 'beban', 'PP01', 4);
+        $this->pengajuan('returned', 'honor', 'PP01', 1);
+        $this->pengajuan('verified', 'imprestfund', 'PP01', 2);
+        $this->pengajuan('verified', 'beban', 'PP01', 3);
+        $this->pengajuan('verified', 'honor', 'PP01', 4);
+        $this->pengajuan('cancelled', 'beban', 'PP01', 2);
+        $this->pengajuan('draft', 'honor', 'PP01', 1);
+        $this->pengajuan('verified', 'honor', 'PP02', 2);
+        $this->pengajuan('submitted', 'honor', 'PP01', 3, ['header_snapshot' => ['dummy' => true]]);
+
+        $response = $this->get(route('pencairan.dashboard-admin', [
+            'tahun' => 2026, 'tw' => 'tahunan', 'unit' => 'PP01',
+        ]))->assertOk();
+        $document = new \DOMDocument();
+        $previous = libxml_use_internal_errors(true);
+        try {
+            $document->loadHTML($response->getContent());
+        } finally {
+            libxml_clear_errors();
+            libxml_use_internal_errors($previous);
+        }
+        $xpath = new \DOMXPath($document);
+        $scope = ['tahun' => 2026, 'tw' => 'tahunan', 'pp' => 'PP01'];
+        $cards = [
+            'Pengajuan Masuk' => [['tab' => 'semua', 'cakupan' => 'masuk'], 6],
+            'Dikembalikan untuk Revisi' => [['tab' => 'aktif', 'cakupan' => 'masuk', 'status' => 'returned'], 1],
+            'Menunggu Verifikasi' => [['tab' => 'aktif', 'cakupan' => 'masuk', 'status' => 'submitted'], 1],
+            'Antrean Imprestfund' => [['tab' => 'aktif', 'cakupan' => 'masuk', 'status' => 'verified', 'jenis' => 'imprestfund'], 1],
+            'Antrean Beban' => [['tab' => 'aktif', 'cakupan' => 'masuk', 'status' => 'verified', 'jenis' => 'beban'], 1],
+            'Antrean Honor' => [['tab' => 'aktif', 'cakupan' => 'masuk', 'status' => 'verified', 'jenis' => 'honor'], 1],
+            'Total Layanan' => [['tab' => 'semua', 'cakupan' => 'masuk'], 6],
+            'Imprestfund' => [['tab' => 'semua', 'cakupan' => 'masuk', 'jenis' => 'imprestfund'], 1],
+            'Beban' => [['tab' => 'semua', 'cakupan' => 'masuk', 'jenis' => 'beban'], 3],
+            'Honor' => [['tab' => 'semua', 'cakupan' => 'masuk', 'jenis' => 'honor'], 2],
+        ];
+
+        foreach ($cards as $label => [$filters, $expectedCount]) {
+            $link = $xpath->query('//a[@aria-label="Lihat daftar: '.$label.'"]')->item(0);
+            $this->assertNotNull($link, 'Missing link for '.$label);
+            $url = $link->getAttribute('href');
+            $this->assertSame(route('pencairan.pengajuan', $filters + $scope), $url);
+            $items = $this->get($url)->assertOk()->viewData('items');
+            $this->assertSame($expectedCount, $items->total(), 'Unexpected result count for '.$label);
+        }
+    }
+
     public function test_admin_counts_and_all_units_budget_are_consistent(): void
     {
         $this->pengajuan('submitted');

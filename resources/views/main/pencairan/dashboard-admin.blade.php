@@ -11,6 +11,20 @@
             border: 1px solid #e2e8f0;
             border-radius: 14px;
             box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03);
+            text-decoration: none;
+            transition: box-shadow 0.15s ease, transform 0.15s ease;
+        }
+
+        .submission-stat-card:hover,
+        .submission-stat-card:focus-visible {
+            box-shadow: 0 6px 16px rgba(15, 23, 42, 0.1);
+            transform: translateY(-2px);
+        }
+
+        .submission-stat-card:focus-visible,
+        a.card:focus-visible {
+            outline: 3px solid rgba(29, 78, 216, 0.35);
+            outline-offset: 2px;
         }
 
         .submission-stat-card .card-body {
@@ -98,6 +112,10 @@
         $rupiah = fn ($value) => \App\Services\PencairanDashboardService::rupiah($value);
         $counts = $statistics['counts'];
         $parameters = ['tahun' => $year, 'unit' => $unit];
+        $listingParameters = ['tahun' => $year, 'tw' => $period];
+        if ($unit !== '') {
+            $listingParameters['pp'] = $unit;
+        }
     @endphp
     <div class="mb-4">
         <h3 class="mb-1">Dashboard Pencairan Admin</h3>
@@ -144,21 +162,23 @@
     <p class="text-muted small">Pengajuan masuk dihitung sekali per pengajuan. Kartu lainnya menunjukkan status saat ini dan dapat tumpang tindih dengan pengajuan masuk.</p>
     <div class="row">
         @foreach ([
-            ['Pengajuan Masuk', 'masuk', 'ti-inbox'],
-            ['Dikembalikan untuk Revisi', 'returned', 'ti-arrow-back'],
-            ['Menunggu Verifikasi', 'submitted', 'ti-clipboard-check'],
-            ['Antrean Imprestfund', 'imprestfund_queue', 'ti-wallet'],
-            ['Antrean Beban', 'beban_queue', 'ti-receipt'],
-            ['Antrean Honor', 'honor_queue', 'ti-users'],
-        ] as [$label, $key, $icon])
+            ['Pengajuan Masuk', 'masuk', 'ti-inbox', ['tab' => 'semua', 'cakupan' => 'masuk']],
+            ['Dikembalikan untuk Revisi', 'returned', 'ti-arrow-back', ['tab' => 'aktif', 'cakupan' => 'masuk', 'status' => 'returned']],
+            ['Menunggu Verifikasi', 'submitted', 'ti-clipboard-check', ['tab' => 'aktif', 'cakupan' => 'masuk', 'status' => 'submitted']],
+            ['Antrean Imprestfund', 'imprestfund_queue', 'ti-wallet', ['tab' => 'aktif', 'cakupan' => 'masuk', 'status' => 'verified', 'jenis' => 'imprestfund']],
+            ['Antrean Beban', 'beban_queue', 'ti-receipt', ['tab' => 'aktif', 'cakupan' => 'masuk', 'status' => 'verified', 'jenis' => 'beban']],
+            ['Antrean Honor', 'honor_queue', 'ti-users', ['tab' => 'aktif', 'cakupan' => 'masuk', 'status' => 'verified', 'jenis' => 'honor']],
+        ] as [$label, $key, $icon, $filters])
             <div class="col-sm-6 col-xl-4">
-                <div class="card submission-stat-card submission-stat-card--{{ $key }}"><div class="card-body d-flex align-items-center justify-content-between gap-3">
+                <a href="{{ route('pencairan.pengajuan', $filters + $listingParameters) }}"
+                    aria-label="Lihat daftar: {{ $label }}"
+                    class="card submission-stat-card submission-stat-card--{{ $key }}"><div class="card-body d-flex align-items-center justify-content-between gap-3">
                     <div>
                         <div class="stat-label">{{ $label }}</div>
                         <div class="fs-3 fw-semibold mt-2">{{ $counts[$key] }}</div>
                     </div>
                     <i class="ti {{ $icon }} fs-3 stat-icon flex-shrink-0" aria-hidden="true"></i>
-                </div></div>
+                </div></a>
             </div>
         @endforeach
     </div>
@@ -166,13 +186,15 @@
     <h5>Statistik Total Layanan</h5>
     <div class="row gy-4">
         @foreach ([
-            ['Total Layanan', 'total', 'ti-list'],
-            ['Imprestfund', 'imprestfund', 'ti-wallet'],
-            ['Beban', 'beban', 'ti-receipt'],
-            ['Honor', 'honor', 'ti-users'],
-        ] as [$label, $key, $icon])
+            ['Total Layanan', 'total', 'ti-list', []],
+            ['Imprestfund', 'imprestfund', 'ti-wallet', ['jenis' => 'imprestfund']],
+            ['Beban', 'beban', 'ti-receipt', ['jenis' => 'beban']],
+            ['Honor', 'honor', 'ti-users', ['jenis' => 'honor']],
+        ] as [$label, $key, $icon, $filters])
             <div class="col-sm-6 col-lg-3">
-                <div class="card h-100 mb-0 service-stat-card"><div class="card-body d-flex align-items-center justify-content-between gap-3">
+                <a href="{{ route('pencairan.pengajuan', ['tab' => 'semua', 'cakupan' => 'masuk'] + $filters + $listingParameters) }}"
+                    aria-label="Lihat daftar: {{ $label }}"
+                    class="card h-100 mb-0 service-stat-card text-decoration-none"><div class="card-body d-flex align-items-center justify-content-between gap-3">
                     <div>
                         <div class="text-muted">{{ $label }}</div>
                         <div class="fs-3 fw-semibold mt-2">{{ $counts[$key] }}</div>
@@ -185,7 +207,7 @@
                         @endif
                     </div>
                     <i class="ti {{ $icon }} fs-3 text-primary flex-shrink-0" aria-hidden="true"></i>
-                </div></div>
+                </div></a>
             </div>
         @endforeach
     </div>

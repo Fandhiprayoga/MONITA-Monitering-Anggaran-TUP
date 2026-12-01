@@ -220,16 +220,26 @@ class PencairanController extends Controller
             'transaksi' => ['verified', 'completed'],
             default => ['draft', 'submitted', 'returned', 'verified', 'completed', 'cancelled'],
         };
-        $tab = $mode === 'pengajuan' ? ($request->query('tab') === 'nonaktif' ? 'nonaktif' : 'aktif') : null;
+        $tab = $mode === 'pengajuan'
+            ? (in_array($request->query('tab'), ['aktif', 'nonaktif', 'semua'], true) ? $request->query('tab') : 'aktif')
+            : null;
         if ($tab) {
-            $allowedStatuses = array_values(array_intersect(
-                $allowedStatuses,
-                $tab === 'nonaktif' ? PencairanPengajuan::STATUS_NONAKTIF : PencairanPengajuan::STATUS_AKTIF
-            ));
+            if ($tab !== 'semua') {
+                $allowedStatuses = array_values(array_intersect(
+                    $allowedStatuses,
+                    $tab === 'nonaktif' ? PencairanPengajuan::STATUS_NONAKTIF : PencairanPengajuan::STATUS_AKTIF
+                ));
+            }
         }
         $query->whereIn('status', $allowedStatuses);
         if ($jenis) { $query->where('jenis', $jenis); }
         if (!$jenis && in_array($request->jenis, ['imprestfund', 'beban', 'honor'], true)) { $query->where('jenis', $request->jenis); }
+        $coverage = $mode === 'pengajuan'
+            ? $request->validate(['cakupan' => ['nullable', 'in:masuk']])['cakupan'] ?? null
+            : null;
+        if ($coverage === 'masuk') {
+            $query->withoutDummy()->whereNotNull('first_submitted_at')->where('status', '!=', 'draft');
+        }
         $defaultStatus = $mode === 'verifikasi' ? 'submitted' : ($mode === 'transaksi' ? 'verified' : '');
         $status = $request->query('status', $defaultStatus);
         if (in_array($status, $allowedStatuses, true)) { $query->where('status', $status); }
