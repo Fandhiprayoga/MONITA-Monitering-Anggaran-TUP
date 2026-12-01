@@ -305,7 +305,8 @@ class PencairanSlaReportTest extends TestCase
             'jenis' => 'beban', 'pp' => 'sif', 'q' => 'REPORT-',
         ];
         $detail = $this->get(route('pencairan.sla-report', ['tab' => 'detail', 'per_page' => 10, 'page' => 2] + $filters))
-            ->assertOk()->assertSee(route('pencairan.sla-report.export', $filters));
+            ->assertOk()->assertSee(route('pencairan.sla-report.export', $filters))
+            ->assertSee('download="report-sla-detail.csv"', false);
         $this->assertSame(12, $detail->viewData('items')->total());
         $this->get(route('pencairan.sla-report'))->assertOk()->assertDontSee(route('pencairan.sla-report.export'));
 

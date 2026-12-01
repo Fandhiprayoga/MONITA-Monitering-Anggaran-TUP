@@ -91,7 +91,12 @@ document.addEventListener("DOMContentLoaded", () => {
     // 🌀 Sidebar / Link navigation
     document.querySelectorAll("a[href]").forEach((link) => {
         const href = link.getAttribute("href");
-        if (href && !href.startsWith("#") && !href.startsWith("javascript:")) {
+        if (
+            href &&
+            !href.startsWith("#") &&
+            !href.startsWith("javascript:") &&
+            !link.hasAttribute("download")
+        ) {
             link.addEventListener("click", (e) => {
                 if (link.target !== "_blank") {
                     monitaLoader.show();

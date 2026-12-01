@@ -12,7 +12,7 @@
     </form>
     <div class="d-flex align-items-center gap-3">
         <small class="text-muted">{{ $items->total() }} pengajuan</small>
-        <a class="btn btn-outline-primary btn-sm" href="{{ route('pencairan.sla-report.export', \Illuminate\Support\Arr::except($filterQuery, ['tab', 'per_page', 'page'])) }}">
+        <a class="btn btn-outline-primary btn-sm" href="{{ route('pencairan.sla-report.export', \Illuminate\Support\Arr::except($filterQuery, ['tab', 'per_page', 'page'])) }}" download="report-sla-detail.csv">
             <i class="ti ti-download me-1" aria-hidden="true"></i>Export CSV
         </a>
     </div>
