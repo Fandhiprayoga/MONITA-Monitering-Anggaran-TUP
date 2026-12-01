@@ -5,9 +5,30 @@
 @section('content')
     @include('main.pencairan.period-nav-styles')
     @include('main.pencairan.budget-table-styles')
+    <style>
+        .dashboard-stat-card {
+            text-decoration: none;
+            transition: box-shadow 0.15s ease, transform 0.15s ease;
+        }
+
+        .dashboard-stat-card:hover,
+        .dashboard-stat-card:focus-visible {
+            box-shadow: 0 6px 16px rgba(15, 23, 42, 0.1);
+            transform: translateY(-2px);
+        }
+
+        .dashboard-stat-card:focus-visible {
+            outline: 3px solid rgba(29, 78, 216, 0.35);
+            outline-offset: 2px;
+        }
+    </style>
     @php
         $rupiah = fn ($value) => \App\Services\PencairanDashboardService::rupiah($value);
         $parameters = ['tahun' => $year, 'unit' => $unit];
+        $listingParameters = ['tahun' => $year, 'tw' => $period];
+        if ($actor['role'] === 'admin' && $unit !== '') {
+            $listingParameters['pp'] = $unit;
+        }
     @endphp
     <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
         <div>
@@ -111,19 +132,21 @@
 
         <div class="row">
             @foreach ([
-                ['Total Pengajuan', 'total', 'ti-list'],
-                ['Selesai', 'completed', 'ti-circle-check'],
-                ['Dalam Proses', 'process', 'ti-clock'],
-                ['Perlu Perbaikan', 'returned', 'ti-alert-circle'],
-            ] as [$label, $key, $icon])
+                ['Total Pengajuan', 'total', 'ti-list', ['tab' => 'semua', 'cakupan' => 'dashboard']],
+                ['Selesai', 'completed', 'ti-circle-check', ['tab' => 'nonaktif', 'cakupan' => 'dashboard', 'status' => 'completed']],
+                ['Dalam Proses', 'process', 'ti-clock', ['tab' => 'aktif', 'cakupan' => 'proses']],
+                ['Perlu Perbaikan', 'returned', 'ti-alert-circle', ['tab' => 'aktif', 'cakupan' => 'dashboard', 'status' => 'returned']],
+            ] as [$label, $key, $icon, $filters])
                 <div class="col-6 col-xl-3">
-                    <div class="card">
+                    <a href="{{ route('pencairan.pengajuan', $filters + $listingParameters) }}"
+                        aria-label="Lihat daftar: {{ $label }}"
+                        class="card dashboard-stat-card">
                         <div class="card-body">
                             <i class="ti {{ $icon }} fs-3 text-primary" aria-hidden="true"></i>
                             <div class="display-6 fw-bold mt-2">{{ $data['counts'][$key] }}</div>
                             <span class="text-muted">{{ $label }}</span>
                         </div>
-                    </div>
+                    </a>
                 </div>
             @endforeach
         </div>

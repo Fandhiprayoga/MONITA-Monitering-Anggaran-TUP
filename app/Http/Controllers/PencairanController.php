@@ -235,10 +235,14 @@ class PencairanController extends Controller
         if ($jenis) { $query->where('jenis', $jenis); }
         if (!$jenis && in_array($request->jenis, ['imprestfund', 'beban', 'honor'], true)) { $query->where('jenis', $request->jenis); }
         $coverage = $mode === 'pengajuan'
-            ? $request->validate(['cakupan' => ['nullable', 'in:masuk']])['cakupan'] ?? null
+            ? $request->validate(['cakupan' => ['nullable', 'in:masuk,dashboard,proses']])['cakupan'] ?? null
             : null;
         if ($coverage === 'masuk') {
             $query->withoutDummy()->whereNotNull('first_submitted_at')->where('status', '!=', 'draft');
+        } elseif ($coverage === 'dashboard') {
+            $query->withoutDummy()->whereIn('status', ['submitted', 'verified', 'completed', 'returned']);
+        } elseif ($coverage === 'proses') {
+            $query->withoutDummy()->whereIn('status', ['submitted', 'verified']);
         }
         $defaultStatus = $mode === 'verifikasi' ? 'submitted' : ($mode === 'transaksi' ? 'verified' : '');
         $status = $request->query('status', $defaultStatus);

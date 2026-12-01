@@ -7,6 +7,8 @@
         if (request()->filled('q')) $activeFilters['q'] = 'Pencarian: '.request('q');
         if (in_array($statusFilter, $allowedStatuses, true)) $activeFilters['status'] = 'Status: '.$statusLabels[$statusFilter];
         if (request('cakupan') === 'masuk') $activeFilters['cakupan'] = 'Sudah diajukan';
+        elseif (request('cakupan') === 'dashboard') $activeFilters['cakupan'] = 'Pengajuan dashboard';
+        elseif (request('cakupan') === 'proses') $activeFilters['cakupan'] = 'Dalam proses';
         if ($mode !== 'transaksi' && in_array(request('jenis'), ['imprestfund', 'beban', 'honor'], true)) $activeFilters['jenis'] = ucfirst(request('jenis'));
         if (request()->filled('tahun')) $activeFilters['tahun'] = 'Tahun: '.request('tahun');
         if (in_array((string) request('tw'), ['1', '2', '3', '4'], true)) $activeFilters['tw'] = 'Triwulan '.request('tw');
@@ -161,8 +163,8 @@
             <form method="GET" action="{{ request()->url() }}" class="modal-content pencairan-filters" aria-label="Filter pengajuan">
                 @if ($mode === 'pengajuan')
                 <input type="hidden" name="tab" value="{{ $tab ?? 'aktif' }}">
-                @if (request('cakupan') === 'masuk')
-                <input type="hidden" name="cakupan" value="masuk">
+                @if (in_array(request('cakupan'), ['masuk', 'dashboard', 'proses'], true))
+                <input type="hidden" name="cakupan" value="{{ request('cakupan') }}">
                 @endif
                 @endif
                 <div class="modal-header">

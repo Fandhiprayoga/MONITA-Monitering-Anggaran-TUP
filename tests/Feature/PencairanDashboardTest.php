@@ -82,6 +82,47 @@ class PencairanDashboardTest extends TestCase
         $this->assertMatchesRegularExpression('/<tfoot\b[^>]*>\s*<tr>\s*<th scope="row" colspan="4" class="text-center">Total<\/th>\s*<td[^>]*>Rp 1\.000,00<\/td>\s*<td[^>]*>Rp 100,00<\/td>\s*<td[^>]*>Rp 250,00<\/td>\s*<td[^>]*>Rp 650,00<\/td>\s*<\/tr>\s*<\/tfoot>/', $response->getContent());
     }
 
+    public function test_dashboard_stat_cards_open_the_matching_filtered_submission_lists(): void
+    {
+        $this->pengajuan('completed', '100.00');
+        $this->pengajuan('submitted', '200.00');
+        $this->pengajuan('verified', '50.00');
+        $this->pengajuan('returned', '75.00');
+        $this->pengajuan('draft', '999.00');
+        $this->pengajuan('cancelled', '999.00');
+        $this->pengajuan('completed', '400.00', 4, 'PP02');
+        $dummy = PencairanPengajuan::where('status', 'submitted')->firstOrFail();
+        $dummy->header_snapshot = ['dummy' => true];
+        $dummy->save();
+
+        $response = $this->get(route('pencairan.dashboard', ['tahun' => 2026, 'tw' => 4]))->assertOk();
+        $document = new \DOMDocument();
+        $previous = libxml_use_internal_errors(true);
+        try {
+            $document->loadHTML($response->getContent());
+        } finally {
+            libxml_clear_errors();
+            libxml_use_internal_errors($previous);
+        }
+        $xpath = new \DOMXPath($document);
+        $cards = [
+            'Total Pengajuan' => [['tab' => 'semua', 'cakupan' => 'dashboard'], 3],
+            'Selesai' => [['tab' => 'nonaktif', 'cakupan' => 'dashboard', 'status' => 'completed'], 1],
+            'Dalam Proses' => [['tab' => 'aktif', 'cakupan' => 'proses'], 1],
+            'Perlu Perbaikan' => [['tab' => 'aktif', 'cakupan' => 'dashboard', 'status' => 'returned'], 1],
+        ];
+        $filters = ['tahun' => 2026, 'tw' => 4];
+
+        foreach ($cards as $label => [$cardFilters, $expectedCount]) {
+            $link = $xpath->query('//a[@aria-label="Lihat daftar: '.$label.'"]')->item(0);
+            $this->assertNotNull($link, 'Missing link for '.$label);
+            $url = $link->getAttribute('href');
+            $this->assertSame(route('pencairan.pengajuan', $cardFilters + $filters), $url);
+            $items = $this->get($url)->assertOk()->viewData('items');
+            $this->assertSame($expectedCount, $items->total(), 'Unexpected result count for '.$label);
+        }
+    }
+
     public function test_annual_sums_four_quarters_and_merges_same_drk(): void
     {
         $this->pengajuan('completed', '100.00', 1);
