@@ -242,7 +242,7 @@
                                 <circle cx="100" cy="90" r="2" fill="#ffffff" />
                             @endif
                             <text x="20" y="108" text-anchor="middle" font-size="10" fill="#64748b">0</text>
-                            <text x="180" y="108" text-anchor="middle" font-size="10" fill="#64748b">{{ $scaleMaximumText }}</text>
+                            <text x="180" y="108" text-anchor="middle" font-size="10" fill="#64748b">Over</text>
                         </svg>
                         <div class="sla-gauge-target">Maks {{ $stage['target'] }} hari kerja</div>
                         <div class="sla-gauge-average">Rata-rata: {{ $averageText }}</div>

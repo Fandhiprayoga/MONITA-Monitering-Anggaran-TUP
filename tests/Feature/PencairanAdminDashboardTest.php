@@ -256,6 +256,7 @@ class PencairanAdminDashboardTest extends TestCase
         $this->event($p, 'verify', '2026-11-17 08:00:00');
         $response = $this->get(route('pencairan.dashboard-admin'))->assertOk()
             ->assertSee('Maks 4 hari kerja')->assertSee('Rata-rata: 3,0 hari kerja')
+            ->assertSee('<text x="180" y="108" text-anchor="middle" font-size="10" fill="#64748b">Over</text>', false)
             ->assertSee('Target historis sampel: 2 hari kerja; berbeda dari target saat ini.')
             ->assertSee('M 20 90 A 80 80 0 0 1 164.721 42.977', false)
             ->assertSee('M 164.721 42.977 A 80 80 0 0 1 180 90', false)
