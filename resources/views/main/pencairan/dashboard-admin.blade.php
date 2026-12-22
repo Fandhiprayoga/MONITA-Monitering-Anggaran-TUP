@@ -264,7 +264,12 @@
         @if ($error)
             <div class="alert alert-danger" role="alert">{{ $error }} Total dan rincian anggaran tidak ditampilkan.</div>
         @else
-            <div class="card"><div class="card-body"><div class="table-responsive dashboard-budget-scroll" role="region" aria-label="Detail Anggaran Unit" tabindex="0">
+            <div class="card"><div class="card-body" data-budget-copy-panel>
+            <div class="mb-3">
+                <button type="button" class="btn btn-sm btn-outline-secondary" data-budget-copy @if (count($budget['rows']) === 0) disabled @endif>Salin Semua ke Excel</button>
+                <span class="small ms-2" data-budget-copy-status role="status" aria-live="polite"></span>
+            </div>
+            <div class="table-responsive dashboard-budget-scroll" role="region" aria-label="Detail Anggaran Unit" tabindex="0">
                 <table class="table table-striped table-bordered align-middle mb-0 dashboard-budget-table">
                     <thead class="bg-secondary text-center"><tr>
                         @foreach (['Unit', 'DRK', 'Akun', 'Jenis', 'Uraian DRK', 'Saldo Awal', 'Realisasi', 'Dalam Proses', 'Saldo Terkini'] as $heading)
@@ -273,7 +278,7 @@
                     </tr></thead>
                     <tbody>
                         @forelse ($budget['rows'] as $row)
-                            <tr>
+                            <tr data-budget-row>
                                 <td>{{ $row['unit'] }}</td><td>{{ $row['drk'] }}</td><td>{{ $row['akun'] }}</td>
                                 <td>{{ $row['tipe'] }}</td><td>{{ $row['uraian'] }}</td>
                                 @foreach (['pagu', 'realisasi', 'proses', 'saldo'] as $key)
@@ -297,3 +302,9 @@
         @endif
     </div>
 @endsection
+@push('scripts')
+<script type="module">
+    import { mountBudgetCopy } from "{{ asset('js/monita/pencairan-budget-copy.js') }}";
+    document.querySelectorAll('[data-budget-copy-panel]').forEach(mountBudgetCopy);
+</script>
+@endpush

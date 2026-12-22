@@ -133,6 +133,8 @@ class PencairanAdminDashboardTest extends TestCase
             ->assertSee('Dashboard Pencairan Admin')->assertSee('Unit Dua')->assertSee('Belum ada data')
             ->assertSee('table-responsive dashboard-budget-scroll', false)
             ->assertSee('dashboard-budget-table', false)
+            ->assertSee('Salin Semua ke Excel')
+            ->assertSee('data-budget-row', false)
             ->assertSee('position: sticky', false)
             ->assertSee(route('pencairan.dashboard-admin'));
         foreach (['ti-inbox', 'ti-arrow-back', 'ti-clipboard-check', 'ti-wallet', 'ti-receipt', 'ti-users'] as $icon) {
