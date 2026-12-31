@@ -5,7 +5,33 @@
 @section('content')
     @include('main.pencairan.period-nav-styles')
     @include('main.pencairan.budget-table-styles')
+    @if ($actor['role'] === 'admin')
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/select2/4.0.13/css/select2.min.css">
+    @endif
     <style>
+        .dashboard-unit-select2 .select2-selection--single {
+            min-height: 44px;
+            border: 1px solid #ced4da;
+            border-radius: 8px;
+            padding: 0.65rem 2rem 0.65rem 0.75rem;
+        }
+
+        .dashboard-unit-select2 .select2-selection--single .select2-selection__rendered {
+            padding: 0;
+            line-height: 21px;
+            color: #212529;
+        }
+
+        .dashboard-unit-select2 .select2-selection--single .select2-selection__arrow {
+            height: 42px;
+            right: 8px;
+        }
+
+        .dashboard-unit-select2.select2-container--focus .select2-selection--single {
+            border-color: #2689e2;
+            box-shadow: 0 0 0 1px var(--bs-primary);
+        }
+
         .dashboard-stat-card {
             text-decoration: none;
             transition: box-shadow 0.15s ease, transform 0.15s ease;
@@ -199,3 +225,21 @@
         </div>
     @endif
 @endsection
+
+@if ($actor['role'] === 'admin')
+    @push('scripts')
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/select2/4.0.13/js/select2.min.js"></script>
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/select2/4.0.13/js/i18n/id.min.js"></script>
+        <script>
+            if (typeof window.jQuery?.fn.select2 === 'function') {
+                const unitSelector = window.jQuery('#dashboard-unit').select2({
+                    width: '100%',
+                    language: 'id',
+                });
+                unitSelector.next('.select2-container').addClass('dashboard-unit-select2');
+            } else {
+                console.error('Select2 untuk filter unit dashboard gagal dimuat.');
+            }
+        </script>
+    @endpush
+@endif

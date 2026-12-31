@@ -153,10 +153,24 @@ class PencairanDashboardTest extends TestCase
         $this->pengajuan('completed', '100.00');
         $this->pengajuan('completed', '400.00', 4, 'PP02');
         $this->login('admin');
-        $data = $this->get(route('pencairan.dashboard', ['unit' => 'PP02', 'tw' => 4]))
-            ->assertOk()->viewData('data');
+        $response = $this->get(route('pencairan.dashboard', ['unit' => 'PP02', 'tw' => 4]))
+            ->assertOk()
+            ->assertSee('id="dashboard-unit" name="unit"', false)
+            ->assertSee('<option value="PP02" selected>PP02 - Unit Dua</option>', false)
+            ->assertSee("window.jQuery('#dashboard-unit').select2(", false)
+            ->assertSee('select2.min.css')
+            ->assertSee('select2.min.js');
+        $data = $response->viewData('data');
         $this->assertSame('400.00', (string) $data['totals']['realisasi']->toScale(2));
         $this->assertSame(1, $data['counts']['total']);
+    }
+
+    public function test_user_dashboard_does_not_load_unit_select2(): void
+    {
+        $this->get(route('pencairan.dashboard'))->assertOk()
+            ->assertDontSee('id="dashboard-unit"', false)
+            ->assertDontSee('select2.min.js')
+            ->assertDontSee('select2.min.css');
     }
 
     public function test_missing_source_or_unmatched_drk_never_produces_false_totals(): void
