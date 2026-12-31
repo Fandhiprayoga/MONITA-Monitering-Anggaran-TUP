@@ -98,9 +98,10 @@ class GoogleSheetService
         if ($triwulan < 1 || $triwulan > 4 || array_filter($units, fn ($unit) => trim((string) $unit) === '')) {
             throw new \InvalidArgumentException('Unit atau triwulan tidak valid.');
         }
-        $id = $year === (int) config('pencairan.source_year')
-            ? config('pencairan.source_spreadsheet_id')
-            : (config('pencairan.archive_spreadsheet_ids', [])[$year] ?? null);
+        $id = config('pencairan.archive_spreadsheet_ids', [])[$year] ?? null;
+        if (!$id && $year === (int) config('pencairan.source_year')) {
+            $id = config('pencairan.source_spreadsheet_id');
+        }
         if (!$id) { throw new \RuntimeException('Sumber anggaran tahun tersebut belum tersedia.'); }
         $previous = $this->spreadsheetId;
         try {

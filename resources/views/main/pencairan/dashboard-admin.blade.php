@@ -5,7 +5,31 @@
 @section('content')
     @include('main.pencairan.period-nav-styles')
     @include('main.pencairan.budget-table-styles')
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/select2/4.0.13/css/select2.min.css">
     <style>
+        .admin-dashboard-unit-select2 .select2-selection--single {
+            min-height: 44px;
+            border: 1px solid #ced4da;
+            border-radius: 8px;
+            padding: 0.65rem 2rem 0.65rem 0.75rem;
+        }
+
+        .admin-dashboard-unit-select2 .select2-selection--single .select2-selection__rendered {
+            padding: 0;
+            line-height: 21px;
+            color: #212529;
+        }
+
+        .admin-dashboard-unit-select2 .select2-selection--single .select2-selection__arrow {
+            height: 42px;
+            right: 8px;
+        }
+
+        .admin-dashboard-unit-select2.select2-container--focus .select2-selection--single {
+            border-color: #2689e2;
+            box-shadow: 0 0 0 1px var(--bs-primary);
+        }
+
         .submission-stat-card {
             background: linear-gradient(120deg, #ffffff 60%, var(--stat-background));
             border: 1px solid #e2e8f0;
@@ -138,6 +162,9 @@
                 <div class="col-md-3">
                     <label for="admin-dashboard-year" class="form-label">Tahun anggaran</label>
                     <select id="admin-dashboard-year" name="tahun" class="form-select">
+                        @if ($years === [])
+                            <option value="" disabled selected>Belum ada tahun di pengaturan</option>
+                        @endif
                         @foreach ($years as $availableYear)
                             <option value="{{ $availableYear }}" @selected($year === $availableYear)>{{ $availableYear }}</option>
                         @endforeach
@@ -303,6 +330,19 @@
     </div>
 @endsection
 @push('scripts')
+<script src="https://cdnjs.cloudflare.com/ajax/libs/select2/4.0.13/js/select2.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/select2/4.0.13/js/i18n/id.min.js"></script>
+<script>
+    if (typeof window.jQuery?.fn.select2 === 'function') {
+        const unitSelector = window.jQuery('#admin-dashboard-unit').select2({
+            width: '100%',
+            language: 'id',
+        });
+        unitSelector.next('.select2-container').addClass('admin-dashboard-unit-select2');
+    } else {
+        console.error('Select2 untuk filter unit dashboard admin gagal dimuat.');
+    }
+</script>
 <script type="module">
     import { mountBudgetCopy } from "{{ asset('js/monita/pencairan-budget-copy.js') }}";
     document.querySelectorAll('[data-budget-copy-panel]').forEach(mountBudgetCopy);

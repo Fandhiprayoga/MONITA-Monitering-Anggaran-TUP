@@ -15,9 +15,7 @@ class PencairanAdminDashboardController extends Controller
         $actor = $service->actor($request);
         abort_unless($actor['role'] === 'admin', 403, 'Akses ditolak.');
 
-        $years = PencairanPengajuan::withoutDummy()->distinct()->orderByDesc('tahun_anggaran')
-            ->pluck('tahun_anggaran')->map(fn ($year) => (int) $year)->all();
-        $years = array_values(array_unique([...$years, now()->year]));
+        $years = array_map('intval', array_keys(config('pencairan.archive_spreadsheet_ids', [])));
         rsort($years);
         $filters = $request->validate([
             'tahun' => ['nullable', 'integer', Rule::in($years)],
@@ -27,7 +25,7 @@ class PencairanAdminDashboardController extends Controller
         $units = $service->submissionUnits();
         $unit = strtoupper(trim($filters['unit'] ?? ''));
         abort_if($unit !== '' && !array_key_exists($unit, $units), 422, 'Unit tidak tersedia.');
-        $year = (int) ($filters['tahun'] ?? now()->year);
+        $year = (int) ($filters['tahun'] ?? ($years[0] ?? now()->year));
         $period = (string) ($filters['tw'] ?? (int) ceil(now()->month / 3));
         $quarters = $period === 'tahunan' ? [1, 2, 3, 4] : [(int) $period];
         $dashboard = app(PencairanAdminDashboardService::class);

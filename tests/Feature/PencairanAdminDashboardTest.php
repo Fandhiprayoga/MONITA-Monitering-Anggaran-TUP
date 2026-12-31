@@ -20,6 +20,7 @@ class PencairanAdminDashboardTest extends TestCase
     {
         parent::setUp();
         $this->travelTo(now()->setDate(2026, 11, 25));
+        config(['pencairan.archive_spreadsheet_ids' => [2026 => 'configured-spreadsheet']]);
         $this->admin = PencairanActor::create([
             'source_key' => 'admin', 'username' => 'admin', 'name' => 'Admin', 'role' => 'admin',
         ]);
@@ -293,6 +294,23 @@ class PencairanAdminDashboardTest extends TestCase
         $this->assertSame('3900.00', (string) $response->viewData('budget')['totals']['saldo']->toScale(2));
         $this->get(route('pencairan.dashboard-admin', ['unit' => 'UNKNOWN']))->assertStatus(422);
         $this->get(route('pencairan.dashboard-admin', ['tw' => '5']))->assertSessionHasErrors('tw');
+    }
+
+    public function test_year_filter_uses_only_years_configured_in_settings(): void
+    {
+        config(['pencairan.archive_spreadsheet_ids' => [
+            2024 => 'spreadsheet-2024',
+            2026 => 'spreadsheet-2026',
+        ]]);
+
+        $response = $this->get(route('pencairan.dashboard-admin'))->assertOk();
+
+        $this->assertSame([2026, 2024], $response->viewData('years'));
+        $response->assertSee('<option value="2026" selected>2026</option>', false)
+            ->assertSee('<option value="2024"', false)
+            ->assertDontSee('<option value="2025">2025</option>', false);
+        $this->get(route('pencairan.dashboard-admin', ['tahun' => 2025]))
+            ->assertSessionHasErrors('tahun');
     }
 
     public function test_resubmitted_pengajuan_is_counted_once_and_uses_latest_finished_verification(): void

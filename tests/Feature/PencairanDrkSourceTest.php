@@ -113,4 +113,14 @@ class PencairanDrkSourceTest extends TestCase
         $this->expectException(\RuntimeException::class);
         $service->getPencairanDrkOptions('PP01', 4, 2027);
     }
+
+    public function test_configured_annual_spreadsheet_is_used_for_its_year(): void
+    {
+        $service = $this->service([['annual-2026', [$this->row()]]]);
+        config(['pencairan.archive_spreadsheet_ids' => [
+            2026 => 'annual-2026',
+        ]]);
+
+        $this->assertCount(1, $service->getPencairanDrkOptions('PP01', 4, 2026));
+    }
 }
