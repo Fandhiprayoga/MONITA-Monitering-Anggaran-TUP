@@ -225,6 +225,25 @@ class PencairanDashboardTest extends TestCase
         $this->get(route('pencairan.dashboard'))->assertStatus(503)->assertDontSee('private upstream error');
     }
 
+    public function test_year_filter_defaults_to_current_year_and_preserves_explicit_selection(): void
+    {
+        config(['pencairan.archive_spreadsheet_ids' => [
+            2025 => 'spreadsheet-2025',
+            2026 => 'spreadsheet-2026',
+            2027 => 'spreadsheet-2027',
+        ]]);
+        $this->pengajuan('completed', '100.00');
+
+        $response = $this->get(route('pencairan.dashboard'))->assertOk()
+            ->assertViewHas('year', 2026)
+            ->assertSee('<option value="2026" selected>2026</option>', false);
+        $this->assertSame(1, $response->viewData('data')['counts']['completed']);
+
+        $this->get(route('pencairan.dashboard', ['tahun' => 2027]))->assertOk()
+            ->assertViewHas('year', 2027)
+            ->assertSee('<option value="2027" selected>2027</option>', false);
+    }
+
     public function test_available_years_follow_settings_even_without_submissions(): void
     {
         config(['pencairan.archive_spreadsheet_ids' => [

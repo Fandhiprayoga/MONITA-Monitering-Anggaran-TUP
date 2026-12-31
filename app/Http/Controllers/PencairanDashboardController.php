@@ -34,7 +34,8 @@ class PencairanDashboardController extends Controller
         if ($unit !== '' && !array_key_exists($unit, $units)) {
             abort(422, 'Unit tidak tersedia.');
         }
-        $year = (int) ($filters['tahun'] ?? ($years[0] ?? now()->year));
+        $currentYear = now()->year;
+        $year = (int) ($filters['tahun'] ?? (in_array($currentYear, $years, true) ? $currentYear : ($years[0] ?? $currentYear)));
         $period = (string) ($filters['tw'] ?? (int) ceil(now()->month / 3));
         $quarters = $period === 'tahunan' ? [1, 2, 3, 4] : [(int) $period];
         $data = null;
