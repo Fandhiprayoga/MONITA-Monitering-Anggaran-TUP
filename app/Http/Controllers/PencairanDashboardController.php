@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\PencairanPengajuan;
 use App\Services\PencairanDashboardService;
 use App\Services\PencairanService;
 use Illuminate\Http\Request;
@@ -13,9 +12,7 @@ class PencairanDashboardController extends Controller
     public function index(Request $request, PencairanService $service)
     {
         $actor = $service->actor($request);
-        $years = PencairanPengajuan::forActor($actor)->withoutDummy()->distinct()->orderByDesc('tahun_anggaran')
-            ->pluck('tahun_anggaran')->map(fn ($year) => (int) $year)->all();
-        $years = array_values(array_unique([...$years, now()->year]));
+        $years = array_map('intval', array_keys(config('pencairan.archive_spreadsheet_ids', [])));
         rsort($years);
 
         $filters = $request->validate([
@@ -37,7 +34,7 @@ class PencairanDashboardController extends Controller
         if ($unit !== '' && !array_key_exists($unit, $units)) {
             abort(422, 'Unit tidak tersedia.');
         }
-        $year = (int) ($filters['tahun'] ?? now()->year);
+        $year = (int) ($filters['tahun'] ?? ($years[0] ?? now()->year));
         $period = (string) ($filters['tw'] ?? (int) ceil(now()->month / 3));
         $quarters = $period === 'tahunan' ? [1, 2, 3, 4] : [(int) $period];
         $data = null;

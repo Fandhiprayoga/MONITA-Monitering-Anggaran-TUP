@@ -19,6 +19,7 @@ class PencairanDashboardTest extends TestCase
     {
         parent::setUp();
         $this->travelTo(now()->setDate(2026, 11, 25));
+        config(['pencairan.archive_spreadsheet_ids' => [2026 => 'spreadsheet-2026']]);
         DB::table('pengajuan_actors')->insert([
             'id' => 1, 'source_key' => 'actor', 'username' => 'user', 'name' => 'User', 'role' => 'user',
             'created_at' => now(), 'updated_at' => now(),
@@ -224,20 +225,31 @@ class PencairanDashboardTest extends TestCase
         $this->get(route('pencairan.dashboard'))->assertStatus(503)->assertDontSee('private upstream error');
     }
 
-    public function test_available_historical_years_are_scoped_to_the_actor_and_current_year_is_available(): void
+    public function test_available_years_follow_settings_even_without_submissions(): void
     {
+        config(['pencairan.archive_spreadsheet_ids' => [
+            2024 => 'spreadsheet-2024',
+            2028 => 'spreadsheet-2028',
+        ]]);
         $this->pengajuan('completed', '100.00', 4, 'PP02');
         PencairanPengajuan::where('kode_pp', 'PP02')->update(['tahun_anggaran' => 2025]);
         $response = $this->get(route('pencairan.dashboard'))->assertOk();
-        $this->assertSame([2026], $response->viewData('years'));
+        $this->assertSame([2028, 2024], $response->viewData('years'));
+        $this->assertSame(2028, $response->viewData('year'));
+        $response->assertSee('<option value="2028" selected>2028</option>', false)
+            ->assertSee('<option value="2024"', false)
+            ->assertDontSee('<option value="2025"', false);
+        $this->get(route('pencairan.dashboard', ['tahun' => 2025]))->assertSessionHasErrors('tahun');
+        $this->get(route('pencairan.dashboard', ['tahun' => 2026]))->assertSessionHasErrors('tahun');
+
         $this->pengajuan('returned', '100.00');
         PencairanPengajuan::where('kode_pp', 'PP01')->update(['tahun_anggaran' => 2024]);
         $response = $this->get(route('pencairan.dashboard', ['tahun' => 2024, 'tw' => 4]))->assertOk();
-        $this->assertSame([2026, 2024], $response->viewData('years'));
+        $this->assertSame([2028, 2024], $response->viewData('years'));
         $this->assertSame(1, $response->viewData('data')['counts']['returned']);
     }
 
-    public function test_dummy_records_are_excluded_from_all_dashboard_totals_and_years_without_being_deleted(): void
+    public function test_dummy_records_are_excluded_from_dashboard_totals_without_being_deleted(): void
     {
         $this->pengajuan('completed', '100.00');
         $this->pengajuan('verified', '50.00');
