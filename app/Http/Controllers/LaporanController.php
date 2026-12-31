@@ -19,7 +19,7 @@ class LaporanController extends Controller
         $this->spreadsheetId = env('GOOGLE_SPREADSHEET_ID');
     }
 
-    private function getGoogleSheetService()
+    protected function getGoogleSheetService()
     {
         $client = new Google_Client();
         $client->setApplicationName('MONITA - Laporan');
@@ -34,8 +34,6 @@ class LaporanController extends Controller
     public function index(Request $request, $tw = 1)
     {
         $tw = max(1, min(4, (int)$tw));
-        $service = $this->getGoogleSheetService();
-
         $sheetMap = [
             1 => 'RAW Data TW I',
             2 => 'RAW Data TW II',
@@ -45,6 +43,17 @@ class LaporanController extends Controller
 
         $sheetName = $sheetMap[intval($tw)] ?? $sheetMap[1];
         $range = "{$sheetName}!A2:J10000";
+
+        try {
+            $service = $this->getGoogleSheetService();
+        } catch (Exception $e) {
+            if (session('user_role') === 'admin') {
+                throw $e;
+            }
+            report($e);
+            return $this->spreadsheetFailure("Laporan Triwulan {$tw}",
+                'Gagal memuat data laporan dari Google Sheets. Silakan coba kembali atau hubungi administrator.');
+        }
 
         try {
             $response = $service->spreadsheets_values->get(
@@ -57,22 +66,23 @@ class LaporanController extends Controller
             $values = $response->getValues() ?? [];
 
         } catch (Exception $e) {
+            report($e);
             if (str_contains($e->getMessage(), 'Unable to parse range') ||
                 str_contains($e->getMessage(), 'Requested entity was not found')) {
-                return redirect()
-                    ->route('settings.index')
-                    ->with('warning', "Tab {$sheetName} tidak ditemukan pada spreadsheet aktif. Pastikan file Google Sheet memiliki tab dengan nama tersebut.");
+                return $this->spreadsheetFailure("Laporan Triwulan {$tw}",
+                    "Tab {$sheetName} tidak ditemukan pada spreadsheet aktif. Hubungi administrator.",
+                    'warning', "Tab {$sheetName} tidak ditemukan pada spreadsheet aktif. Pastikan file Google Sheet memiliki tab dengan nama tersebut.");
             }
-            return redirect()
-                ->route('settings.index')
-                ->with('error', 'Gagal memuat data laporan: ' . $e->getMessage());
+            return $this->spreadsheetFailure("Laporan Triwulan {$tw}",
+                'Gagal memuat data laporan dari Google Sheets. Silakan coba kembali atau hubungi administrator.',
+                'error', 'Gagal memuat data laporan: ' . $e->getMessage());
         }
 
         // Jika tab ditemukan tapi kosong
         if (empty($values)) {
-            return redirect()
-                ->route('settings.index')
-                ->with('warning', "Data pada tab <strong>{$sheetName}</strong> tidak ditemukan atau kosong. Silakan periksa kelengkapan data Google Sheet Anda.");
+            return $this->spreadsheetFailure("Laporan Triwulan {$tw}",
+                "Data pada tab {$sheetName} tidak ditemukan atau kosong. Hubungi administrator.",
+                'warning', "Data pada tab <strong>{$sheetName}</strong> tidak ditemukan atau kosong. Silakan periksa kelengkapan data Google Sheet Anda.");
         }
 
         $data = [];
@@ -97,7 +107,16 @@ class LaporanController extends Controller
             ];
         }
 
-        $units = $this->getUnitList($service); 
+        try {
+            $units = $this->getUnitList($service);
+        } catch (Exception $e) {
+            report($e);
+            if (session('user_role') !== 'admin') {
+                return $this->spreadsheetFailure("Laporan Triwulan {$tw}",
+                    'Gagal memuat daftar unit dari Google Sheets. Silakan coba kembali atau hubungi administrator.');
+            }
+            $units = [];
+        }
 
         $filterUnit = $request->query('unit');
         $filterType = $request->query('type', 'all');
@@ -127,18 +146,14 @@ class LaporanController extends Controller
     
     private function getUnitList($service)
     {
-        try {
-            $unitResp = $service->spreadsheets_values->get($this->spreadsheetId, 'Users!B3:B100');
-            $unitVals = $unitResp->getValues() ?? [];
-            $units = [];
-            foreach ($unitVals as $r) {
-                if (!empty(trim((string)($r[0] ?? '')))) {
-                    $units[] = trim((string)$r[0]);
-                }
+        $unitResp = $service->spreadsheets_values->get($this->spreadsheetId, 'Users!B3:B100');
+        $unitVals = $unitResp->getValues() ?? [];
+        $units = [];
+        foreach ($unitVals as $r) {
+            if (!empty(trim((string)($r[0] ?? '')))) {
+                $units[] = trim((string)$r[0]);
             }
-            return array_values(array_unique($units));
-        } catch (Exception $e) {
-            return [];
         }
+        return array_values(array_unique($units));
     }
 }

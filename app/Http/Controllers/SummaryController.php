@@ -20,7 +20,7 @@ class SummaryController extends Controller
     }
 
     /** 🔧 Inisialisasi Google Sheets client */
-    private function getGoogleSheetService(): Google_Service_Sheets
+    protected function getGoogleSheetService(): Google_Service_Sheets
     {
         $client = new Google_Client();
         $client->setApplicationName('MONITA - Summary Anggaran');
@@ -47,9 +47,9 @@ class SummaryController extends Controller
         $sheetNames = collect($sheets)->pluck('properties.title')->toArray();
 
         if (!in_array($sheetName, $sheetNames)) {
-            return redirect()
-                ->route('settings.index')
-                ->with('warning', "Spreadsheet tahun ini belum memiliki tab '{$sheetName}'. Silakan tambahkan tab tersebut terlebih dahulu di Google Sheets.");
+            return $this->spreadsheetFailure("Summary Anggaran Triwulan {$tw}",
+                "Spreadsheet belum memiliki tab '{$sheetName}'. Hubungi administrator.",
+                'warning', "Spreadsheet tahun ini belum memiliki tab '{$sheetName}'. Silakan tambahkan tab tersebut terlebih dahulu di Google Sheets.");
         }
 
         // Ambil data summary
@@ -59,9 +59,9 @@ class SummaryController extends Controller
 
         // Jika sheet ditemukan tapi datanya kosong → arahkan ke settings
         if (empty($values) || count(array_filter($values, fn($r) => !empty(array_filter($r)))) === 0) {
-            return redirect()
-                ->route('settings.index')
-                ->with('warning', "Data summary untuk '{$sheetName}' belum tersedia atau masih kosong. Harap lengkapi data di Google Sheets terlebih dahulu.");
+            return $this->spreadsheetFailure("Summary Anggaran Triwulan {$tw}",
+                "Data summary untuk '{$sheetName}' belum tersedia atau masih kosong. Hubungi administrator.",
+                'warning', "Data summary untuk '{$sheetName}' belum tersedia atau masih kosong. Harap lengkapi data di Google Sheets terlebih dahulu.");
         }
 
         // Parsing data
@@ -96,9 +96,10 @@ class SummaryController extends Controller
 
         return view("main.summary.tw{$tw}", compact('data', 'tw'));
     } catch (Exception $e) {
-        return redirect()
-            ->route('settings.index')
-            ->with('error', 'Tidak dapat mengakses data Google Sheet. Periksa koneksi atau kredensial service account.');
+        report($e);
+        return $this->spreadsheetFailure("Summary Anggaran Triwulan {$tw}",
+            'Tidak dapat mengakses data Google Sheet. Silakan coba kembali atau hubungi administrator.',
+            'error', 'Tidak dapat mengakses data Google Sheet. Periksa koneksi atau kredensial service account.');
     }
 }
 }

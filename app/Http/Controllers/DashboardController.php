@@ -19,7 +19,7 @@ class DashboardController extends Controller
         $this->spreadsheetId = $yearSpecificId ?: env('GOOGLE_SPREADSHEET_ID');
     }
 
-    private function getGoogleSheetService()
+    protected function getGoogleSheetService()
     {
         $client = new Google_Client();
         $client->setApplicationName('MONITA - Dashboard');
@@ -145,9 +145,9 @@ class DashboardController extends Controller
             $operasionalValues = $batch->getValueRanges()[3]->getValues() ?? [];
 
             if (empty($kodeValues)) {
-                return redirect()
-                    ->route('settings.index')
-                    ->with('warning', 'Data Kode PP di Google Sheet saat ini kosong. Mohon lengkapi dahulu sebelum membuka dashboard.');
+                return $this->spreadsheetFailure('Dashboard',
+                    'Data Kode PP di Google Sheet saat ini kosong. Hubungi administrator.',
+                    'warning', 'Data Kode PP di Google Sheet saat ini kosong. Mohon lengkapi dahulu sebelum membuka dashboard.');
             }
 
             $get = fn($arr, $i) => isset($arr[$i][0]) ? $arr[$i][0] : '';
@@ -178,15 +178,17 @@ class DashboardController extends Controller
             ]);
             
         } catch (\Google\Service\Exception $e) {
-            return redirect()
-                ->route('settings.index')
-                ->with('error', 'Terjadi kesalahan saat mengambil data dari Google Sheets. 
-                    Pastikan file spreadsheet tahun aktif sudah lengkap untuk sheet: ' . $this->spreadsheetId . 
+            report($e);
+            return $this->spreadsheetFailure('Dashboard',
+                'Tidak dapat mengambil data dari Google Sheets. Silakan coba kembali atau hubungi administrator.',
+                'error', 'Terjadi kesalahan saat mengambil data dari Google Sheets.
+                    Pastikan file spreadsheet tahun aktif sudah lengkap untuk sheet: ' . $this->spreadsheetId .
                     ' - Error: ' . $e->getMessage());
         } catch (\Exception $e) {
-            return redirect()
-                ->route('settings.index')
-                ->with('error', 'Dashboard gagal dimuat: ' . $e->getMessage());
+            report($e);
+            return $this->spreadsheetFailure('Dashboard',
+                'Dashboard gagal dimuat. Silakan coba kembali atau hubungi administrator.',
+                'error', 'Dashboard gagal dimuat: ' . $e->getMessage());
         }
     }
 }
