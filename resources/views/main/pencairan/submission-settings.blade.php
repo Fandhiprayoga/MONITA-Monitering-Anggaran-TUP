@@ -22,6 +22,20 @@
             </form>
         </div>
     </div>
+    <div class="card border-danger">
+        <div class="card-header"><h5 class="mb-0 text-danger">Reset Data Pengajuan</h5></div>
+        <div class="card-body">
+            <p>Reset menghapus seluruh pengajuan, rincian, riwayat, revisi, dan file lampiran secara permanen. Nomor pengajuan akan dimulai ulang. Data master dan pengaturan tetap disimpan.</p>
+            <p class="text-danger">Buat cadangan sebelum melanjutkan. Nomor pengajuan lama dapat digunakan kembali.</p>
+            <form method="POST" action="{{ route('settings.pencairan.reset') }}"
+                onsubmit="return confirm('Hapus seluruh data pengajuan dan file lampiran secara permanen?')">
+                @csrf
+                <label for="reset-confirmation" class="form-label">Ketik RESET untuk mengonfirmasi</label>
+                <input id="reset-confirmation" class="form-control mb-3" type="text" name="confirmation" required autocomplete="off">
+                <button type="submit" class="btn btn-danger">Reset Data Pengajuan</button>
+            </form>
+        </div>
+    </div>
     <div class="card">
         <div class="card-header"><h5 class="mb-0">Riwayat Status Pengajuan</h5></div>
         <div class="card-body">

@@ -20,16 +20,16 @@ class PencairanSubmissionSettings
 
     public function requireAllowed(array $actor, bool $lock = false): void
     {
-        if ($actor['role'] === 'admin') {
-            return;
-        }
         if ($lock) {
             $this->lock();
+        }
+        if ($actor['role'] === 'admin') {
+            return;
         }
         abort_unless($this->isOpen(), 403, self::CLOSED_MESSAGE);
     }
 
-    private function lock(): void
+    public function lock(): void
     {
         // A write lock also serializes settings changes on SQLite, where FOR UPDATE is ignored.
         DB::table('pencairan_submission_settings')->where('id', 1)->update(['is_open' => DB::raw('is_open')]);

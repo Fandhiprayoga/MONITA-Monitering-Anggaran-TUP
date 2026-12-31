@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Services\PencairanService;
+use App\Services\PencairanResetService;
 use App\Services\PencairanSubmissionSettings;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -29,5 +30,14 @@ class PencairanSubmissionSettingsController extends Controller
 
         return redirect()->route('settings.pencairan.index')->with('success',
             $changed ? 'Status pengajuan berhasil diubah.' : 'Status pengajuan tidak berubah.');
+    }
+
+    public function reset(Request $request, PencairanService $pencairan, PencairanResetService $reset)
+    {
+        abort_unless($pencairan->actor($request)['role'] === 'admin', 403, 'Akses ditolak.');
+        $request->validate(['confirmation' => ['required', Rule::in(['RESET'])]]);
+        $reset->reset();
+
+        return redirect()->route('settings.pencairan.index')->with('success', 'Semua data pengajuan dan lampirannya berhasil direset.');
     }
 }

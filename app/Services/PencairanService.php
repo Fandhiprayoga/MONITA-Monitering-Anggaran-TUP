@@ -470,6 +470,8 @@ class PencairanService
             return DB::transaction(function () use ($request, $p, $operation, $actor, $data, $hash, $records, $totals, $drk, &$uploads) {
                 if (in_array($operation, ['update', 'submit'], true)) {
                     app(PencairanSubmissionSettings::class)->requireAllowed($actor, true);
+                } else {
+                    app(PencairanSubmissionSettings::class)->lock();
                 }
                 // Compensate storage from a rolled-back deadlock attempt before retrying.
                 foreach ($uploads as [$disk, $path]) { Storage::disk($disk)->delete($path); }

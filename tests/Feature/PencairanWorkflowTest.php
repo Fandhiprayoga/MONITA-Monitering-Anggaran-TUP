@@ -103,6 +103,60 @@ class PencairanWorkflowTest extends TestCase
     public static function kinds(): array { return [['imprestfund'], ['beban'], ['honor']]; }
     public static function readonlySimkugKinds(): array { return [['beban'], ['honor']]; }
 
+    public function test_admin_can_reset_all_pengajuan_and_attachments_after_confirmation(): void
+    {
+        $p = $this->verified();
+        $this->action($p, 'complete', ['completion_date' => '2026-10-31', 'attachments' => [
+            UploadedFile::fake()->createWithContent('proof.pdf', "%PDF-1.4\nproof"),
+        ]])->assertOk();
+        $path = PencairanAttachment::firstOrFail()->path;
+        Storage::disk('local')->assertExists($path);
+        Storage::disk('local')->put('other/keep.txt', 'keep');
+        $this->login();
+        $this->draft('imprestfund');
+        $this->draft('honor');
+        $this->login('admin', '', 'admin');
+        $this->get(route('settings.pencairan.index'))->assertOk()->assertSee('Reset Data Pengajuan');
+        $this->post(route('settings.pencairan.reset'), ['confirmation' => 'salah'])->assertSessionHasErrors('confirmation');
+        $this->assertDatabaseCount('pengajuans', 3);
+        $this->login();
+        $this->post(route('settings.pencairan.reset'), ['confirmation' => 'RESET'])->assertForbidden();
+        $this->assertDatabaseCount('pengajuans', 3);
+        $this->login('admin', '', 'admin');
+        $this->post(route('settings.pencairan.reset'), ['confirmation' => 'RESET'])
+            ->assertRedirect(route('settings.pencairan.index'))->assertSessionHas('success');
+        foreach (['pengajuans', 'pengajuan_imprestfund_details', 'pengajuan_honor_details', 'pengajuan_beban_details', 'pengajuan_revisions', 'pengajuan_histories',
+            'pengajuan_completions', 'pengajuan_attachments', 'pengajuan_idempotencies', 'pengajuan_number_sequences'] as $table) {
+            $this->assertDatabaseCount($table, 0);
+        }
+        Storage::disk('local')->assertMissing($path);
+        Storage::disk('local')->assertExists('other/keep.txt');
+        $this->assertDatabaseCount('banks', 1);
+        $this->assertDatabaseCount('jenis_penghasilan', 2);
+        $this->assertDatabaseCount('pencairan_submission_settings', 1);
+        $this->login();
+        $next = $this->submitted();
+        $this->assertSame('000001/2026/3110/8910', $next->nomor_pengajuan);
+    }
+
+    public function test_reset_failure_retains_database_and_reports_possible_partial_file_deletion(): void
+    {
+        $p = $this->verified();
+        $this->action($p, 'complete', ['completion_date' => '2026-10-31', 'attachments' => [
+            UploadedFile::fake()->createWithContent('proof.pdf', "%PDF-1.4\nproof"),
+        ]])->assertOk();
+        $attachment = PencairanAttachment::firstOrFail();
+        $disk = Mockery::mock();
+        $disk->shouldReceive('delete')->once()->with($attachment->path)->andReturn(false);
+        Storage::shouldReceive('disk')->once()->with('local')->andReturn($disk);
+
+        $this->post(route('settings.pencairan.reset'), ['confirmation' => 'RESET'])
+            ->assertSessionHasErrors('reset');
+        $this->assertDatabaseCount('pengajuans', 1);
+        $this->assertDatabaseCount('pengajuan_attachments', 1);
+        $this->assertDatabaseCount('pengajuan_number_sequences', 1);
+    }
+
     #[DataProvider('kinds')]
     public function test_closed_submissions_block_user_changes_but_allow_admin_and_resume_when_open(string $jenis): void
     {

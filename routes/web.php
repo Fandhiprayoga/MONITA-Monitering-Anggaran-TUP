@@ -120,6 +120,7 @@ Route::middleware(['auth.spreadsheet'])->group(function () {
     Route::post('/settings/target-sla', [PencairanSlaSettingsController::class, 'store'])->name('settings.sla.store');
     Route::get('/settings/pengajuan-pencairan', [PencairanSubmissionSettingsController::class, 'index'])->name('settings.pencairan.index');
     Route::post('/settings/pengajuan-pencairan', [PencairanSubmissionSettingsController::class, 'update'])->name('settings.pencairan.update');
+    Route::post('/settings/pengajuan-pencairan/reset', [PencairanSubmissionSettingsController::class, 'reset'])->name('settings.pencairan.reset');
 
     Route::prefix('export')->group(function () {
     Route::get('/laporan-triwulan/{tw}', [ExportController::class, 'laporanTriwulan'])->name('export.laporan-triwulan');
