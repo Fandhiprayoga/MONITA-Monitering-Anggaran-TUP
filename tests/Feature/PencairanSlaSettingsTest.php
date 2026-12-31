@@ -72,6 +72,8 @@ class PencairanSlaSettingsTest extends TestCase
             'user_role' => 'user',
             'user_data' => ['username' => 'unit', 'role' => 'user', 'kode_pp' => 'SIF'],
         ]);
+        $this->get(route('settings.index'))->assertForbidden();
+        $this->post(route('settings.update'), ['active_year' => '2026'])->assertForbidden();
         $this->get(route('settings.sla.index'))->assertForbidden();
         $this->post(route('settings.sla.store'), $this->schedule())->assertForbidden();
         $this->get(route('pencairan.pengajuan'))->assertOk()->assertDontSee(route('settings.sla.index'));

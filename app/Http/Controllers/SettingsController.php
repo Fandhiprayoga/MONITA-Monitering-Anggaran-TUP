@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\File;
 use App\Models\LoginActivity;
+use App\Services\PencairanService;
 use Exception;
 
 class SettingsController extends Controller
@@ -57,8 +58,10 @@ class SettingsController extends Controller
         return $years;
     }
 
-    public function index()
+    public function index(Request $request, PencairanService $pencairan)
     {
+        abort_unless($pencairan->actor($request)['role'] === 'admin', 403, 'Akses ditolak.');
+
         try {
             $envContent = $this->getEnvContent();
         } catch (Exception $e) {
@@ -129,8 +132,10 @@ class SettingsController extends Controller
         ];
     }
 
-    public function update(Request $request)
+    public function update(Request $request, PencairanService $pencairan)
 {
+    abort_unless($pencairan->actor($request)['role'] === 'admin', 403, 'Akses ditolak.');
+
     // Pastikan respon selalu JSON jika diminta
     if (!$request->wantsJson() && !$request->isJson()) {
         return redirect()->route('settings.index'); 
