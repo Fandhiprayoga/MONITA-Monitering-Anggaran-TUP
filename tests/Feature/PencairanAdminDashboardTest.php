@@ -301,16 +301,33 @@ class PencairanAdminDashboardTest extends TestCase
         config(['pencairan.archive_spreadsheet_ids' => [
             2024 => 'spreadsheet-2024',
             2026 => 'spreadsheet-2026',
+            2027 => 'spreadsheet-2027',
         ]]);
 
         $response = $this->get(route('pencairan.dashboard-admin'))->assertOk();
 
-        $this->assertSame([2026, 2024], $response->viewData('years'));
+        $this->assertSame([2027, 2026, 2024], $response->viewData('years'));
+        $this->assertSame(2026, $response->viewData('year'));
         $response->assertSee('<option value="2026" selected>2026</option>', false)
             ->assertSee('<option value="2024"', false)
             ->assertDontSee('<option value="2025">2025</option>', false);
+        $this->get(route('pencairan.dashboard-admin', ['tahun' => 2027]))->assertOk()
+            ->assertViewHas('year', 2027)
+            ->assertSee('<option value="2027" selected>2027</option>', false);
         $this->get(route('pencairan.dashboard-admin', ['tahun' => 2025]))
             ->assertSessionHasErrors('tahun');
+    }
+
+    public function test_year_filter_falls_back_to_latest_configured_year_when_current_year_is_unavailable(): void
+    {
+        config(['pencairan.archive_spreadsheet_ids' => [
+            2024 => 'spreadsheet-2024',
+            2025 => 'spreadsheet-2025',
+        ]]);
+
+        $this->get(route('pencairan.dashboard-admin'))->assertOk()
+            ->assertViewHas('year', 2025)
+            ->assertSee('<option value="2025" selected>2025</option>', false);
     }
 
     public function test_resubmitted_pengajuan_is_counted_once_and_uses_latest_finished_verification(): void
